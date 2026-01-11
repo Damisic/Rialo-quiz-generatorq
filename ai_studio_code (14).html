@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RIALO | Agent Economy Certification</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.6.0/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --rialo-blue: #3b82f6; }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top right, #0a1120, #000000);
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .glass-panel {
+            background: rgba(10, 10, 15, 0.85);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+        }
+
+        .pfp-scanner {
+            position: relative;
+            padding: 8px;
+            border-radius: 40px;
+            background: linear-gradient(45deg, #1d4ed8, transparent, #3b82f6);
+            animation: rotate-border 4s linear infinite;
+        }
+
+        @keyframes rotate-border {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        .user-pfp {
+            width: 140px;
+            height: 140px;
+            border-radius: 32px;
+            object-fit: cover;
+            border: 4px solid #000;
+            background: #111;
+        }
+
+        .option-btn {
+            width: 100%;
+            padding: 18px 24px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            text-align: left;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .option-btn:hover {
+            background: rgba(59, 130, 246, 0.12);
+            border-color: var(--rialo-blue);
+            transform: translateX(8px);
+        }
+
+        .option-btn.selected {
+            background: var(--rialo-blue);
+            border-color: var(--rialo-blue);
+            color: white;
+        }
+
+        #certificate {
+            background: #ffffff;
+            color: #000000;
+            width: 850px;
+            height: 550px;
+            padding: 50px;
+            border: 15px solid #000;
+            border-image: linear-gradient(45deg, #1d4ed8, #000, #3b82f6) 1;
+            position: relative;
+        }
+
+        /* Custom Scrollbar for Leaderboard */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #1d4ed8; border-radius: 10px; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="p-6">
+
+    <!-- 1. LANDING SCREEN -->
+    <div id="login-screen" class="max-w-md w-full glass-panel p-10 rounded-[3rem] text-center">
+        <div class="mb-8 flex flex-col items-center">
+            <div class="pfp-scanner mb-6">
+                <img id="live-preview" src="https://ui-avatars.com/api/?name=R&background=111&color=3b82f6&size=200" class="user-pfp shadow-2xl">
+            </div>
+            <h1 class="text-4xl font-black italic tracking-tighter text-white">RIALO</h1>
+            <p class="text-blue-500 text-[10px] font-bold uppercase tracking-[0.5em] mt-2">Protocol Identity</p>
+        </div>
+        
+        <div class="space-y-4">
+            <div class="text-left">
+                <label class="text-[10px] font-bold text-zinc-500 ml-2 mb-2 block uppercase tracking-widest">Connect X Handle</label>
+                <input type="text" id="twitter-input" oninput="syncIdentity(this.value)" class="w-full bg-black/60 border border-zinc-800 rounded-2xl py-4 px-6 text-white text-lg focus:outline-none focus:border-blue-500" placeholder="@Handle">
+            </div>
+            <button onclick="startQuiz()" class="w-full bg-blue-600 py-4 rounded-2xl font-bold text-lg hover:bg-blue-500 transition-all">
+                Verify & Begin
+            </button>
+            <button onclick="showLeaderboard()" class="w-full bg-zinc-900 border border-white/10 py-4 rounded-2xl font-bold text-zinc-400 hover:text-white transition-all">
+                View Global Registry
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. QUIZ SCREEN -->
+    <div id="quiz-screen" class="hidden max-w-2xl w-full glass-panel p-10 md:p-14 rounded-[3.5rem]">
+        <div class="flex items-center justify-between mb-8 pb-6 border-b border-white/5">
+            <div class="flex items-center gap-4">
+                <img id="quiz-avatar" src="" class="w-12 h-12 rounded-xl border border-blue-500 object-cover">
+                <div>
+                    <h3 id="quiz-handle" class="text-white font-bold text-sm">@User</h3>
+                    <p id="progress-text" class="text-blue-500 font-bold text-[9px] uppercase tracking-widest">Audit: 01/10</p>
+                </div>
+            </div>
+            <div class="w-24 h-1.5 bg-zinc-900 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-blue-600 transition-all duration-500" style="width: 10%"></div>
+            </div>
+        </div>
+        
+        <div id="question-box">
+            <h2 id="question-text" class="text-2xl font-bold mb-8 leading-tight"></h2>
+            <div id="options-column" class="flex flex-col gap-3"></div>
+        </div>
+
+        <button id="next-btn" onclick="goToNext()" class="mt-10 w-full py-4 bg-zinc-900 rounded-2xl font-bold text-zinc-600 cursor-not-allowed transition-all" disabled>
+            Select Asset Property
+        </button>
+    </div>
+
+    <!-- 3. FAIL/PASS TRANSITION -->
+    <div id="result-screen" class="hidden max-w-md w-full glass-panel p-10 rounded-[3rem] text-center">
+        <div id="result-icon" class="text-5xl mb-6"></div>
+        <h2 id="result-title" class="text-3xl font-bold mb-2"></h2>
+        <p id="result-desc" class="text-zinc-400 mb-8"></p>
+        <div class="flex flex-col gap-3">
+            <button id="main-result-btn" class="w-full bg-blue-600 py-4 rounded-2xl font-bold text-white"></button>
+            <button onclick="showLeaderboard()" class="w-full bg-zinc-900 py-4 rounded-2xl font-bold text-white">View Leaderboard</button>
+        </div>
+    </div>
+
+    <!-- 4. LEADERBOARD SCREEN -->
+    <div id="leaderboard-screen" class="hidden max-w-lg w-full glass-panel p-10 rounded-[3rem]">
+        <h2 class="text-3xl font-black italic mb-2 tracking-tighter">GLOBAL REGISTRY</h2>
+        <p class="text-zinc-500 text-xs font-bold uppercase tracking-widest mb-8">Protocol Expert Standings</p>
+        
+        <div id="leaderboard-list" class="space-y-3 max-h-[400px] overflow-y-auto pr-2 custom-scroll">
+            <!-- Items injected here -->
+        </div>
+
+        <button onclick="location.reload()" class="mt-8 w-full bg-white text-black py-4 rounded-2xl font-bold hover:bg-zinc-200 transition-all">
+            Return to Terminal
+        </button>
+    </div>
+
+    <!-- 5. CERTIFICATE SCREEN (FOR PRINT) -->
+    <div id="cert-screen" class="hidden flex flex-col items-center">
+        <div id="certificate" class="shadow-2xl mb-8">
+            <h1 class="text-6xl font-black italic text-blue-600 leading-none">RIALO</h1>
+            <p class="text-xs tracking-[.5em] font-bold text-zinc-400 mt-2 uppercase">Official Protocol Expert</p>
+            
+            <div class="text-center mt-12">
+                <p class="text-zinc-500 italic text-xl mb-1">This recognizes</p>
+                <h2 id="cert-name" class="text-6xl font-extrabold text-black mb-6">@User</h2>
+                <div class="h-1.5 w-32 bg-blue-600 mx-auto mb-8"></div>
+                <p class="text-xl text-zinc-800 max-w-xl mx-auto font-semibold">
+                    Mastery of the <b>Rialo Agent Economy</b> framework and Excellence in <b>Programmable Asset Security</b>.
+                </p>
+            </div>
+
+            <img id="cert-avatar" class="absolute top-10 right-10 w-32 h-32 rounded-3xl border-4 border-white shadow-xl object-cover">
+            
+            <div class="absolute bottom-10 left-10">
+                <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Protocol ID</span>
+                <p class="font-mono text-sm font-black">RLO-CERT-2025-AX</p>
+            </div>
+        </div>
+        <button onclick="window.print()" class="bg-blue-600 px-12 py-4 rounded-2xl font-bold text-white shadow-xl">Download PDF License</button>
+    </div>
+
+    <script>
+        const questionBank = [
+            { q: "Rialo is designed to make the agent economy more...", options: ["Chaotic", "Speculative", "Simple and safe", "Exclusive"], correct: 2 },
+            { q: "Rialo primarily exists to support the...", options: ["Creator economy", "Gaming economy", "Agent economy", "Ad economy"], correct: 2 },
+            { q: "Rialo helps agents safely interact with...", options: ["Social feeds", "Real-world markets", "Chat platforms", "Video games"], correct: 1 },
+            { q: "Rialo focuses on making assets...", options: ["Speculative", "Static", "Programmable", "Invisible"], correct: 2 },
+            { q: "Rialo enables automation that feels like...", options: ["Bots", "Scripts", "Modern software", "Manual workflows"], correct: 2 },
+            { q: "Rialo assumes agents need access that is...", options: ["Unlimited", "Unsafe", "Safe by default", "Centralized"], correct: 2 },
+            { q: "Rialo prioritizes utility over...", options: ["Security", "Infrastructure", "Hype", "Automation"], correct: 2 },
+            { q: "Rialo is built for agents doing...", options: ["Imaginary work", "Speculation", "Real work", "Gaming"], correct: 2 },
+            { q: "Rialo systems are designed to be...", options: ["Opaque", "Implicit", "Explicit", "Ambiguous"], correct: 2 },
+            { q: "Rialo enables programmable...", options: ["Trust", "Assets", "Opinions", "Trends"], correct: 1 }
+        ];
+
+        let raffle = [], answers = [], index = 0, handle = "", avatarUrl = "";
+
+        function syncIdentity(val) {
+            const preview = document.getElementById('live-preview');
+            const clean = val.replace('@', '').trim();
+            avatarUrl = clean ? `https://unavatar.io/twitter/${clean}?fallback=https://ui-avatars.com/api/?name=${clean}&background=111&color=3b82f6&size=200` : `https://ui-avatars.com/api/?name=R&background=111&color=3b82f6&size=200`;
+            preview.src = avatarUrl;
+        }
+
+        function startQuiz() {
+            handle = document.getElementById('twitter-input').value.trim();
+            if(!handle) return alert("Please enter your X handle.");
+            handle = handle.startsWith('@') ? handle : '@' + handle;
+            
+            raffle = [...questionBank].sort(() => 0.5 - Math.random());
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            document.getElementById('quiz-handle').innerText = handle;
+            document.getElementById('quiz-avatar').src = avatarUrl;
+            render();
+        }
+
+        function render() {
+            const q = raffle[index];
+            const col = document.getElementById('options-column');
+            const next = document.getElementById('next-btn');
+            document.getElementById('progress-text').innerText = `Audit: ${index+1}/10`;
+            document.getElementById('progress-bar').style.width = `${(index+1)*10}%`;
+            document.getElementById('question-text').innerText = q.q;
+            
+            col.innerHTML = '';
+            next.disabled = true;
+            next.classList.replace('bg-blue-600', 'bg-zinc-900');
+
+            q.options.forEach((opt, i) => {
+                const b = document.createElement('button');
+                b.className = "option-btn";
+                b.innerHTML = `<span class="w-8 h-8 rounded-lg bg-black/40 flex items-center justify-center mr-4 text-xs font-bold border border-white/5">${String.fromCharCode(65+i)}</span> ${opt}`;
+                b.onclick = () => {
+                    document.querySelectorAll('.option-btn').forEach(btn => btn.classList.remove('selected'));
+                    b.classList.add('selected');
+                    answers[index] = i;
+                    next.disabled = false;
+                    next.classList.replace('bg-zinc-900', 'bg-blue-600');
+                    next.classList.replace('text-zinc-600', 'text-white');
+                };
+                col.appendChild(b);
+            });
+        }
+
+        function goToNext() {
+            if(index < 9) {
+                index++; render();
+            } else {
+                finish();
+            }
+        }
+
+        function finish() {
+            let score = 0;
+            raffle.forEach((q, i) => { if(answers[i] === q.correct) score++; });
+            
+            // Save to LocalStorage
+            saveScore(handle, avatarUrl, score);
+
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            const title = document.getElementById('result-title');
+            const desc = document.getElementById('result-desc');
+            const icon = document.getElementById('result-icon');
+            const btn = document.getElementById('main-result-btn');
+
+            if(score >= 8) {
+                icon.innerText = "🛡️";
+                title.innerText = "Protocol Verified";
+                desc.innerText = `Identity synchronization successful. Accuracy: ${score*10}%`;
+                btn.innerText = "Claim Certificate";
+                btn.onclick = () => {
+                    document.getElementById('result-screen').classList.add('hidden');
+                    document.getElementById('cert-screen').classList.remove('hidden');
+                    document.getElementById('cert-name').innerText = handle;
+                    document.getElementById('cert-avatar').src = avatarUrl;
+                    confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+                };
+            } else {
+                icon.innerText = "🛑";
+                title.innerText = "Audit Failed";
+                desc.innerText = `Accuracy: ${score*10}%. 80% required for certification.`;
+                btn.innerText = "Try Again";
+                btn.onclick = () => location.reload();
+            }
+        }
+
+        function saveScore(h, a, s) {
+            let leaderboard = JSON.parse(localStorage.getItem('rialo_lb') || '[]');
+            leaderboard.push({ h, a, s, d: Date.now() });
+            leaderboard.sort((a, b) => b.s - a.s || b.d - a.d);
+            localStorage.setItem('rialo_lb', JSON.stringify(leaderboard.slice(0, 50)));
+        }
+
+        function showLeaderboard() {
+            document.querySelectorAll('body > div').forEach(d => d.classList.add('hidden'));
+            const screen = document.getElementById('leaderboard-screen');
+            screen.classList.remove('hidden');
+            
+            const list = document.getElementById('leaderboard-list');
+            const data = JSON.parse(localStorage.getItem('rialo_lb') || '[]');
+            
+            list.innerHTML = data.length ? '' : '<p class="text-zinc-500 text-center py-10">No records found in registry.</p>';
+            
+            data.forEach((entry, i) => {
+                const item = document.createElement('div');
+                item.className = "flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/5";
+                item.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <span class="text-blue-500 font-black w-4">${i+1}</span>
+                        <img src="${entry.a}" class="w-10 h-10 rounded-full border border-white/10">
+                        <span class="font-bold text-sm">${entry.h}</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-bold text-blue-400">${entry.s * 10}%</span>
+                        <p class="text-[8px] text-zinc-600 uppercase font-bold">${entry.s >= 8 ? 'Verified' : 'Guest'}</p>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>
